@@ -52,6 +52,7 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.RemoveAllWindows();
         CommandManager.RemoveHandler(CommandName);
         Randomizer.Dispose();
+        Configuration.Save();
     }
 
     private void OnCommand(string command, string args)

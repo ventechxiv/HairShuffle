@@ -44,5 +44,7 @@ Settings:
 - **Color source**: *Game palette* picks one of the character creator swatches. *Any color* uses Glamourer's advanced hair dye and picks any color, with saturation and brightness limits.
 - **Highlights**: also randomize the highlights color. This only shows if highlights are on for your character.
 
-Only customization is applied, so your gear is never touched. To undo, use Glamourer's revert button.
+Only your hair color (and highlights color, if turned on) is applied. Your gear and the rest of your appearance are never touched. To undo, use Glamourer's revert button.
+If Glamourer's "revert manual changes on zone change" setting is on, your hair goes back to normal each time you zone, until the next timed change.
+If Glamourer can't be reached, you get one chat error and the plugin keeps retrying quietly, waiting longer each time (up to 10 minutes).
 If you switch from *Any color* back to *Game palette* and the color stops changing, revert your advanced dyes in Glamourer once.

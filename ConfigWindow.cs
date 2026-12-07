@@ -10,6 +10,15 @@ public sealed class ConfigWindow : Window
     private readonly Plugin plugin;
     private Configuration Config => plugin.Configuration;
 
+    // Settings are saved once the user lets go of a slider or field, not on every frame of a drag.
+    private bool unsavedChanges;
+    private bool intervalChanged;
+
+    // Asking Glamourer for its version every frame is wasteful; refresh it every few seconds.
+    private static readonly TimeSpan VersionCheckInterval = TimeSpan.FromSeconds(3);
+    private (int Major, int Minor)? glamourerVersion;
+    private DateTime nextVersionCheck = DateTime.MinValue;
+
     public ConfigWindow(Plugin plugin) : base("Hair Shuffle###HairShuffleConfig")
     {
         this.plugin = plugin;
@@ -25,8 +34,12 @@ public sealed class ConfigWindow : Window
         var changed = false;
 
         // --- Status ---
-        var version = plugin.Glamourer.GetApiVersion();
-        if (version is { } v)
+        if (DateTime.Now >= nextVersionCheck)
+        {
+            glamourerVersion = plugin.Glamourer.GetApiVersion();
+            nextVersionCheck = DateTime.Now + VersionCheckInterval;
+        }
+        if (glamourerVersion is { } v)
             ImGui.TextColored(new Vector4(0.5f, 0.9f, 0.5f, 1f), $"Glamourer connected (API {v.Major}.{v.Minor})");
         else
             ImGui.TextColored(new Vector4(1f, 0.5f, 0.4f, 1f), "Glamourer not detected. Install or enable Glamourer.");
@@ -63,6 +76,7 @@ public sealed class ConfigWindow : Window
             if (Config.MaxIntervalMinutes < Config.MinIntervalMinutes)
                 Config.MaxIntervalMinutes = Config.MinIntervalMinutes;
             changed = true;
+            intervalChanged = true;
         }
         ImGui.SameLine();
         ImGui.SetNextItemWidth(120);
@@ -70,6 +84,7 @@ public sealed class ConfigWindow : Window
         {
             Config.MaxIntervalMinutes = Math.Max(Config.MinIntervalMinutes, max);
             changed = true;
+            intervalChanged = true;
         }
 
         var useHours = Config.UseActiveHours;
@@ -174,7 +189,7 @@ public sealed class ConfigWindow : Window
         ImGui.Separator();
 
         var onStartup = Config.ChangeOnStartup;
-        if (ImGui.Checkbox("Change right away when the plugin loads", ref onStartup))
+        if (ImGui.Checkbox("Change right away when the plugin loads (if the timer is on)", ref onStartup))
         {
             Config.ChangeOnStartup = onStartup;
             changed = true;
@@ -188,6 +203,29 @@ public sealed class ConfigWindow : Window
         }
 
         if (changed)
+            unsavedChanges = true;
+
+        // Wait until no slider or field is being dragged or typed in.
+        if (!ImGui.IsAnyItemActive())
+            CommitChanges();
+    }
+
+    public override void OnClose() => CommitChanges();
+
+    private void CommitChanges()
+    {
+        if (unsavedChanges)
+        {
             Config.Save();
+            unsavedChanges = false;
+        }
+
+        // A new interval takes effect now, instead of after the old timer runs out.
+        if (intervalChanged)
+        {
+            if (Config.Enabled)
+                plugin.Randomizer.ScheduleNext();
+            intervalChanged = false;
+        }
     }
 }

@@ -9,6 +9,7 @@ public sealed class HairRandomizer : IDisposable
 {
     private const int LocalPlayerIndex = 0;
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromMinutes(10);
 
     private readonly Configuration config;
     private readonly GlamourerIpc glamourer;
@@ -16,6 +17,7 @@ public sealed class HairRandomizer : IDisposable
 
     private bool applyRequested;
     private bool manualRequest;
+    private int consecutiveFailures;
 
     public DateTime NextChange { get; private set; }
     public string LastResult { get; private set; } = "No change yet.";
@@ -102,17 +104,29 @@ public sealed class HairRandomizer : IDisposable
 
         if (success)
         {
+            consecutiveFailures = 0;
             ScheduleNext();
             if (config.ChatNotification)
                 Plugin.ChatGui.Print(message, "Hair Shuffle");
         }
+        else if (wasManual)
+        {
+            // The user asked for this one, so always tell them. The timer keeps its schedule.
+            Plugin.Log.Warning(message);
+            Plugin.ChatGui.PrintError(message, "Hair Shuffle");
+        }
         else
         {
-            Plugin.Log.Warning(message);
-            if (wasManual || config.ChatNotification)
-                Plugin.ChatGui.PrintError(message, "Hair Shuffle");
-            if (!wasManual)
-                NextChange = DateTime.Now + RetryDelay;
+            consecutiveFailures++;
+            Plugin.Log.Warning($"{message} (attempt {consecutiveFailures})");
+
+            // Only the first failure in a row goes to chat; later retries stay quiet.
+            if (consecutiveFailures == 1 && config.ChatNotification)
+                Plugin.ChatGui.PrintError($"{message} Will keep retrying quietly.", "Hair Shuffle");
+
+            // Back off: 30s, 1m, 2m, 4m, 8m, then every 10m.
+            var delay = TimeSpan.FromTicks(RetryDelay.Ticks << Math.Min(consecutiveFailures - 1, 5));
+            NextChange = DateTime.Now + (delay > MaxRetryDelay ? MaxRetryDelay : delay);
         }
     }
 
@@ -136,21 +150,23 @@ public sealed class HairRandomizer : IDisposable
             var customize = GetOrCreate(state, "Customize");
             var parameters = GetOrCreate(state, "Parameters");
 
+            // Glamourer returns the whole appearance with every value marked to apply. Turn all of that off,
+            // so only the hair values set below are applied and everything else stays as it is.
+            DisableAll(customize);
+            DisableAll(parameters);
+
             if (config.Mode == ColorMode.Palette)
             {
                 var lo = Math.Clamp(Math.Min(config.PaletteMin, config.PaletteMax), 0, 255);
                 var hi = Math.Clamp(Math.Max(config.PaletteMin, config.PaletteMax), 0, 255);
                 var hair = rng.Next(lo, hi + 1);
                 SetCustomize(customize, "HairColor", hair);
-                // The current state's advanced dye values would override the palette color; don't apply them.
-                DisableParameter(parameters, "HairDiffuse");
 
                 message = $"Hair color changed to palette #{hair}";
                 if (config.RandomizeHighlights)
                 {
                     var highlight = rng.Next(lo, hi + 1);
                     SetCustomize(customize, "HighlightsColor", highlight);
-                    DisableParameter(parameters, "HairHighlight");
                     message += $", highlights #{highlight}";
                 }
                 message += ".";
@@ -230,10 +246,13 @@ public sealed class HairRandomizer : IDisposable
     private static void SetCustomize(JObject customize, string key, int value)
         => customize[key] = new JObject { ["Value"] = value, ["Apply"] = true };
 
-    private static void DisableParameter(JObject parameters, string key)
+    private static void DisableAll(JObject section)
     {
-        if (parameters[key] is JObject p)
-            p["Apply"] = false;
+        foreach (var property in section.Properties())
+        {
+            if (property.Value is JObject entry && entry.ContainsKey("Apply"))
+                entry["Apply"] = false;
+        }
     }
 
     private static void SetRgbParameter(JObject parameters, string key, float r, float g, float b)
