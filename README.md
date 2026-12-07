@@ -47,4 +47,4 @@ Settings:
 Only your hair color (and highlights color, if turned on) is applied. Your gear and the rest of your appearance are never touched. To undo, use Glamourer's revert button.
 If Glamourer's "revert manual changes on zone change" setting is on, your hair goes back to normal each time you zone, until the next timed change.
 If Glamourer can't be reached, you get one chat error and the plugin keeps retrying quietly, waiting longer each time (up to 10 minutes).
-If you switch from *Any color* back to *Game palette* and the color stops changing, revert your advanced dyes in Glamourer once.
+If you switch from *Any color* back to *Game palette* and the hair or highlights color stops changing, open Glamourer, select your character in the **Actors** tab, and click **Revert State** once. *Any color* marks the hair dyes as manual, and Glamourer then keeps them instead of using the palette. Re-apply any design you were wearing afterwards. Users updating from 1.0.0 may need to do this once too.
