@@ -22,6 +22,9 @@ public sealed class HairRandomizer : IDisposable
     public DateTime NextChange { get; private set; }
     public string LastResult { get; private set; } = "No change yet.";
 
+    /// <summary>True while a "Change now" is queued until the player is logged in.</summary>
+    public bool WaitingForLogin => applyRequested && manualRequest;
+
     public HairRandomizer(Configuration config, GlamourerIpc glamourer)
     {
         this.config = config;

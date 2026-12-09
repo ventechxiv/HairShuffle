@@ -57,7 +57,10 @@ public sealed class ConfigWindow : Window
                 ImGui.TextDisabled("Outside active hours, waiting.");
         }
 
-        ImGui.TextDisabled(plugin.Randomizer.LastResult);
+        if (plugin.Randomizer.WaitingForLogin)
+            ImGui.TextDisabled("Waiting for you to log in, then changing your hair.");
+        else
+            ImGui.TextDisabled(plugin.Randomizer.LastResult);
 
         if (ImGui.Button("Change now"))
             plugin.Randomizer.RequestChangeNow();
@@ -109,7 +112,9 @@ public sealed class ConfigWindow : Window
                 Config.ActiveEndHour = end;
                 changed = true;
             }
-            ImGui.TextDisabled("Uses your PC's local time. 22 to 6 wraps past midnight.");
+            ImGui.TextDisabled(Config.ActiveStartHour == Config.ActiveEndHour
+                ? "Same hour for both means all day."
+                : "Uses your PC's local time. 22 to 6 wraps past midnight.");
         }
 
         ImGui.Separator();

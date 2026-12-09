@@ -16,9 +16,12 @@ You also need [Glamourer](https://github.com/Ottermandias/Glamourer) installed.
 ## Releasing a new version (maintainer notes)
 
 1. Bump `<Version>` in `HairShuffle.csproj` and run `dotnet build -c Release`.
-2. Create a release whose tag matches the version, with `bin\Release\HairShuffle\latest.zip` attached:
-   `gh release create v1.0.1.0 bin\Release\HairShuffle\latest.zip --title "Hair Shuffle 1.0.1.0"`
-3. In `repo.json`, update `AssemblyVersion`, `TestingAssemblyVersion`, `LastUpdate` (Unix time), and the three download links to the new tag. Commit and push.
+2. In `repo.json`, update `AssemblyVersion`, `TestingAssemblyVersion`, `LastUpdate` (Unix time), and the three download links to the new tag.
+3. Commit and push. Do this before step 4, or the release tag points at the previous commit.
+4. Create a release whose tag matches the version, with `bin\Release\HairShuffle\latest.zip` attached:
+   `gh release create v1.0.2.0 bin\Release\HairShuffle\latest.zip --title "Hair Shuffle 1.0.2.0"`
+
+The install link starts pointing at the new download as soon as step 3 is pushed, so do step 4 right away.
 
 ## Build from source
 
