@@ -39,6 +39,8 @@ public sealed class Plugin : IDalamudPlugin
             HelpMessage = "Open Hair Shuffle settings. Use \"now\" to change hair immediately, \"on\"/\"off\" to toggle the timer.",
         });
 
+        // Dalamud hides plugin windows in GPose by default; keep the settings window available there.
+        PluginInterface.UiBuilder.DisableGposeUiHide = true;
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
         PluginInterface.UiBuilder.OpenConfigUi += configWindow.Toggle;
         PluginInterface.UiBuilder.OpenMainUi += configWindow.Toggle;

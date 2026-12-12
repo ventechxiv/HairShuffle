@@ -8,6 +8,9 @@ namespace HairShuffle;
 public sealed class HairRandomizer : IDisposable
 {
     private const int LocalPlayerIndex = 0;
+
+    // In GPose the game shows a copy of your character at this object index; changes to index 0 aren't visible there.
+    private const int GPoseActorIndex = 201;
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromMinutes(10);
 
@@ -141,9 +144,17 @@ public sealed class HairRandomizer : IDisposable
             return false;
         }
 
+        var inGPose = Plugin.ClientState.IsGPosing;
+        var target = inGPose ? GPoseActorIndex : LocalPlayerIndex;
+        if (inGPose && Plugin.ObjectTable[GPoseActorIndex] == null)
+        {
+            message = "Your GPose character isn't ready yet.";
+            return false;
+        }
+
         try
         {
-            var (ec, state) = glamourer.GetState(LocalPlayerIndex);
+            var (ec, state) = glamourer.GetState(target);
             if (ec != GlamourerIpc.ApiEc.Success || state == null)
             {
                 message = $"Couldn't read your Glamourer state ({ec}).";
@@ -189,12 +200,15 @@ public sealed class HairRandomizer : IDisposable
             }
 
             // Only apply customization so gear is never touched.
-            var result = glamourer.ApplyState(state, LocalPlayerIndex, GlamourerIpc.ApplyFlag.Customization);
+            var result = glamourer.ApplyState(state, target, GlamourerIpc.ApplyFlag.Customization);
             if (result != GlamourerIpc.ApiEc.Success)
             {
                 message = $"Glamourer refused the change ({result}).";
                 return false;
             }
+
+            if (inGPose)
+                message = "(GPose) " + message;
 
             return true;
         }
